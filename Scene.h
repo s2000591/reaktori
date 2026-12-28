@@ -1,10 +1,10 @@
 #pragma once
-#include "Space.h"
+#include "Character.h"
 struct Scene {
-    static constexpr int count=10;
+    static constexpr int legacyCount=10, count=12;
     inline static constexpr const char* names[]={"Type","Place","Power","Coolant","Afterglow",
-        "Machinery","Clicks","Blue glow","Instability","Spent fuel"};
-    inline static constexpr std::array<double,count> defaults={0,1./6,.68,.45,.6,.54,.27,.54,.38,0};
+        "Machinery","Clicks","Blue glow","Instability","Spent fuel","Foundation","Character"};
+    inline static constexpr std::array<double,count> defaults={0,1./6,.68,.45,.6,.54,.27,.54,.38,0,.54,.73};
     // Sound design coefficients, independent of physical reactor data.
     struct Colour {double iron,foam,beat,air,metal,choir;};
     static constexpr Colour colours[]={
@@ -17,8 +17,12 @@ struct Scene {
     Colour c{};
     Position loc{};
     Space walls;
+    Character layer;
+    double sampleRate=48000;
     double vent=0,liquid=0,click=0,drop=0,bubble=0,spin=0,hum=0,breath=0,lf=0,rf=0;
     void step(double t,double fs,const auto& p,double n) {
+        sampleRate=fs;
+        layer.step(t,fs,int(std::round(8*p[0])),int(std::round(6*p[1])),n,drop);
         auto approach=[&](double& x,double y){x+=(y-x)*5/fs;};
         auto q=colours[int(std::round(8*p[0]))];
         approach(c.iron,q.iron); approach(c.foam,q.foam); approach(c.beat,q.beat);
@@ -45,6 +49,10 @@ struct Scene {
         double blue=p[7]*loc.glow*c.choir*(.3+swell)*(.36*std::sin(2*b)+
                     .19*std::sin(3*a+.52*std::sin(b))+.13*std::sin(5*b));
         double edge=c.metal*.14*std::sin(a*4+fm)+c.air*.11*std::sin(b*3+.4*vent);
+        if(p[11]>0) {
+            const double amount=.72*p[11]*std::clamp(2.-38*v.freq/sampleRate,0.,1.);
+            x+=amount*(p[2]*layer.voice(v,t,p[8])-.67*x);
+        }
         double level=v.amp*(1-p[9]*(1-v.released));
         l+=level*((x+p[2]*edge)*(1-v.pan)+blue*(1+v.pan));
         r+=level*((x+p[2]*edge)*(1+v.pan)+blue*(1-v.pan));
@@ -59,6 +67,7 @@ struct Scene {
         double gain=env*(1-p[9]);
         l+=gain*(pump+water*(1+.43*std::sin(spin*.13))+k*n);
         r+=gain*(pump+water*(1-.43*std::sin(spin*.13))+k*m);
+        layer.room(l,r,fs,p[10],p[11],gain);
     }
     void space(double& l,double& r,double fs,const auto&) {
         lf+=loc.filter*(l-lf); rf+=loc.filter*(r-rf);

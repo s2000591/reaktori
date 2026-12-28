@@ -3,6 +3,7 @@
 
 class Instrument final : public juce::AudioProcessor {
     Engine engine;
+    bool firstBlock=true;
     std::array<juce::RangedAudioParameter*,Scene::count> controls{};
 public:
     Instrument():AudioProcessor(BusesProperties().withOutput("Out",juce::AudioChannelSet::stereo(),true)) {
@@ -16,7 +17,7 @@ public:
         }
     }
     const juce::String getName() const override { return JucePlugin_Name; }
-    void prepareToPlay(double fs,int) override { engine.prepare(fs); }
+    void prepareToPlay(double fs,int) override { engine.prepare(fs); firstBlock=true; }
     void releaseResources() override {}
     bool isBusesLayoutSupported(const BusesLayout& b) const override {
         return b.getMainOutputChannelSet()==juce::AudioChannelSet::stereo();
@@ -24,6 +25,7 @@ public:
     void processBlock(juce::AudioBuffer<float>& out,juce::MidiBuffer& midi) override {
         juce::ScopedNoDenormals guard;
         for(int i=0;i<Scene::count;i++) engine.target[i]=controls[i]->getValue();
+        if(firstBlock) { engine.p=engine.target; firstBlock=false; }
         int pos=0;
         auto fill=[&](int end) {
             for(;pos<end;pos++) {
@@ -58,9 +60,12 @@ public:
         for(auto* c:controls) stream.writeFloat(c->getValue());
     }
     void setStateInformation(const void* data,int bytes) override {
-        if(bytes!=4*Scene::count) return;
+        if(bytes!=4*Scene::count && bytes!=4*Scene::legacyCount) return;
         juce::MemoryInputStream stream(data,size_t(bytes),false);
-        for(auto* c:controls) c->setValueNotifyingHost(stream.readFloat());
+        for(int i=0;i<Scene::count;++i) {
+            const float value=i<bytes/4 ? stream.readFloat() : 0.f;
+            controls[i]->setValueNotifyingHost(std::isfinite(value)?std::clamp(value,0.f,1.f):0.f);
+        }
     }
 };
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter(){return new Instrument;}

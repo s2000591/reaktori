@@ -8,7 +8,7 @@
 struct Engine {
     struct Voice {
         int key = -1;
-        double phase=0, companion=0, freq=0, amp=0, goal=0, pan=0, drift=0, released=0;
+        double half=0, alloy=0, phase=0, companion=0, freq=0, amp=0, goal=0, pan=0, drift=0, released=0;
     };
     Scene scene;
     std::array<Voice,16> voices{};
@@ -53,6 +53,10 @@ struct Engine {
             energy+=v.amp;
             double d=rate*v.freq;
             v.phase+=d;
+            v.half+=.5*d;
+            v.alloy+=2.41421356237*d;
+            if(v.half>=tau) v.half-=tau;
+            while(v.alloy>=tau) v.alloy-=tau;
             v.companion+=d*(1+.0028*v.drift+.0016*std::sin(time*.61+4*v.pan));
             if(v.phase>=tau) v.phase-=tau;
             if(v.companion>=tau) v.companion-=tau;
