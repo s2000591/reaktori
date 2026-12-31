@@ -7,7 +7,7 @@ if(BUILD_PLUGIN)
   include(FetchContent)
   FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.6 GIT_SHALLOW TRUE)
   FetchContent_MakeAvailable(JUCE)
-  juce_add_plugin(Reaktori COMPANY_NAME Vuohi PLUGIN_MANUFACTURER_CODE Vuoh PLUGIN_CODE Reak
+  juce_add_plugin(Reaktori COMPANY_NAME "Attic Workshop" PLUGIN_MANUFACTURER_CODE Vuoh PLUGIN_CODE Reak
       IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE FORMATS VST3 Standalone PRODUCT_NAME Reaktori)
   juce_generate_juce_header(Reaktori)
   target_sources(Reaktori PRIVATE Plugin.cpp)
